@@ -1,5 +1,9 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.features.downloads.SmartDownloadsSettings
+import nuvio.composeapp.generated.resources.smart_downloads_trigger_title
+import nuvio.composeapp.generated.resources.smart_downloads_trigger_option_start
+import nuvio.composeapp.generated.resources.smart_downloads_trigger_option_percent
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,6 +56,7 @@ internal fun LazyListScope.downloadsSettingsContent(
         val smartDownloads by DownloadsSettingsRepository.smartDownloadsPreferences.collectAsStateWithLifecycle()
         var showPicker by remember { mutableStateOf(false) }
         var showResolutionDialog by remember { mutableStateOf(false) }
+        var showSmartTriggerDialog by remember { mutableStateOf(false) }
 
         SettingsSection(
             title = stringResource(Res.string.compose_settings_root_downloads_title),
@@ -74,6 +79,15 @@ internal fun LazyListScope.downloadsSettingsContent(
                         isTablet = isTablet,
                         onCheckedChange = DownloadsSettingsRepository::setSmartAutoDownloadNext,
                     )
+                    if (smartDownloads.autoDownloadNext) {
+                        SettingsGroupDivider(isTablet = isTablet)
+                        SettingsNavigationRow(
+                            title = stringResource(Res.string.smart_downloads_trigger_title),
+                            description = smartTriggerLabel(smartDownloads.autoDownloadTriggerPercent),
+                            isTablet = isTablet,
+                            onClick = { showSmartTriggerDialog = true },
+                        )
+                    }
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsSwitchRow(
                         title = stringResource(Res.string.smart_downloads_auto_delete_title),
@@ -146,6 +160,20 @@ internal fun LazyListScope.downloadsSettingsContent(
             }
         }
 
+
+        if (showSmartTriggerDialog) {
+            SettingsChoiceDialog(
+                title = stringResource(Res.string.smart_downloads_trigger_title),
+                options = SmartDownloadsSettings.TRIGGER_PERCENT_OPTIONS,
+                selected = smartDownloads.autoDownloadTriggerPercent,
+                label = { smartTriggerLabel(it) },
+                onSelect = {
+                    DownloadsSettingsRepository.setSmartAutoDownloadTriggerPercent(it)
+                    showSmartTriggerDialog = false
+                },
+                onDismiss = { showSmartTriggerDialog = false },
+            )
+        }
 
         if (showResolutionDialog) {
             SettingsChoiceDialog(
@@ -223,3 +251,11 @@ private fun ConcurrencyLimitRow(
         )
     }
 }
+
+@Composable
+private fun smartTriggerLabel(percent: Int): String =
+    if (percent == SmartDownloadsSettings.START_TRIGGER_PERCENT) {
+        stringResource(Res.string.smart_downloads_trigger_option_start)
+    } else {
+        stringResource(Res.string.smart_downloads_trigger_option_percent, percent)
+    }
